@@ -253,6 +253,14 @@ final class SettingsViewController: UIViewController {
             ToggleModel(title: "Reader: page stack at the top", isOn: configuration.reader.showHeaderAnimation) { isOn in
                 configuration.reader = configuration.reader.with(showHeaderAnimation: isOn)
             },
+            ToggleModel(
+                title: "Reader: custom highlight storage",
+                isOn: (configuration.reader.highlightCallback as? SampleHighlightStore) === SampleHighlightStore.customStorage
+            ) { isOn in
+                configuration.reader = configuration.reader.with(
+                    highlightCallback: isOn ? SampleHighlightStore.customStorage : SampleHighlightStore.sdkStorage
+                )
+            },
         ]
     }
 
@@ -372,14 +380,15 @@ private extension ReaderConfiguration {
     func with(
         pullDownTop: Bool? = nil,
         showHeaderAnimation: Bool? = nil,
-        showFinishBookButton: Bool? = nil
+        showFinishBookButton: Bool? = nil,
+        highlightCallback: HighlightCallback? = nil
     ) -> ReaderConfiguration {
         ReaderConfiguration(
             pullDownTop: pullDownTop ?? self.pullDownTop,
             showHeaderAnimation: showHeaderAnimation ?? self.showHeaderAnimation,
             showFinishBookButton: showFinishBookButton ?? self.showFinishBookButton,
             onTappedFinishBookButton: onTappedFinishBookButton,
-            highlightCallback: highlightCallback,
+            highlightCallback: highlightCallback ?? self.highlightCallback,
             loadAllHighlightNotes: loadAllHighlightNotes
         )
     }
