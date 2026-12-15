@@ -106,7 +106,7 @@ class MainViewController: UIViewController {
                 EventBanner.show("Reader onTappedFinishBookButton: \(isbn)")
                 WeDoBooksFacade.shared.bookOperations.closeReader()
             },
-            highlightCallback: SampleHighlightStore.shared
+            highlightCallback: SampleHighlightStore.sdkStorage
         )
 
         WeDoBooksFacade.shared.images.icons.set(.close, to: "sf:xmark.app")
