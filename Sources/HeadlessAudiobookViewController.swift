@@ -346,7 +346,7 @@ final class HeadlessAudiobookViewController: UIViewController, UITextFieldDelega
                 case .streamDiedOffline:
                     self?.appendLog("headless onError: streamDiedOffline — played/seeked past the buffer offline; reloads on reconnect")
                 default:
-                    self?.appendLog("headless onError emitted: \(error)")
+                    self?.appendLog("headless onError emitted: \(Self.headlessErrorMessage(error))")
                 }
             }
             .store(in: &cancellables)
@@ -358,6 +358,24 @@ final class HeadlessAudiobookViewController: UIViewController, UITextFieldDelega
             .sink { [weak self] isCasting in
                 self?.updateCastState(isCasting)
                 self?.appendLog("cast state changed: \(isCasting ? "casting" : "not casting")")
+            }
+            .store(in: &cancellables)
+
+        WeDoBooksFacade.shared
+            .headlessAudioPlayer
+            .onCastTransferStarted
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] transfer in
+                self?.appendLog("cast transfer started: \(self?.formattedCastTransfer(transfer) ?? "n/a")")
+            }
+            .store(in: &cancellables)
+
+        WeDoBooksFacade.shared
+            .headlessAudioPlayer
+            .onCastTransferCompleted
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] transfer in
+                self?.appendLog("cast transfer completed: \(self?.formattedCastTransfer(transfer) ?? "n/a")")
             }
             .store(in: &cancellables)
 
@@ -405,7 +423,7 @@ final class HeadlessAudiobookViewController: UIViewController, UITextFieldDelega
                 let startDescription = startPosition.map { "\($0)" } ?? "saved bookmark"
                 appendLog("loadBook succeeded (isbn: \(checkout.materialId), start: \(startDescription))")
             } catch {
-                appendLog("loadBook failed: \(error)")
+                appendLog("loadBook failed: \(Self.headlessErrorMessage(error))")
             }
         }
     }
@@ -421,7 +439,7 @@ final class HeadlessAudiobookViewController: UIViewController, UITextFieldDelega
                 checkoutLabel.text = "Checkout: sample (\(isbn))"
                 appendLog("loadSample requested (isbn: \(isbn))")
             } catch {
-                appendLog("loadSample failed: \(error)")
+                appendLog("loadSample failed: \(Self.headlessErrorMessage(error))")
             }
         }
     }
@@ -553,9 +571,32 @@ final class HeadlessAudiobookViewController: UIViewController, UITextFieldDelega
         }
     }
 
+    private static func headlessErrorMessage(_ error: Error) -> String {
+        guard let error = error as? HeadlessAudiobookError else { return "\(error)" }
+        switch error {
+        case .castLoadRejected:
+            return "castLoadRejected — the Chromecast receiver did not accept the book"
+        case .castLoadTimedOut:
+            return "castLoadTimedOut — the receiver did not confirm the book within 15 s, continuing on this device"
+        case .castSessionEnded:
+            return "castSessionEnded — the Chromecast session ended before the receiver confirmed the book"
+        case .loadReplaced:
+            return "loadReplaced — a later load or an unload replaced this call"
+        case .underlyingError(let underlying):
+            return "underlyingError: \(underlying)"
+        default:
+            return "\(error)"
+        }
+    }
+
+    private func formattedCastTransfer(_ transfer: CastTransfer) -> String {
+        let direction = transfer.toCast ? "device -> cast" : "cast -> device"
+        let title = transfer.checkout?.title ?? "none"
+        return "\(direction), checkout: \(title), position: \(transfer.position), playWhenReady: \(transfer.playWhenReady)"
+    }
+
     private func updateCastState(_ isCasting: Bool) {
         castLabel.text = "Casting: \(isCasting ? "yes" : "no")"
-        stopCastingButton.isEnabled = isCasting
     }
 
     @objc

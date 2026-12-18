@@ -150,8 +150,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/wedobooks/wedobooks-sdk-ios-spm",
       "state" : {
-        "revision" : "5b0df81093f59dc1cc24d46e06e732a31eace1a3",
-        "version" : "1.13.1"
+        "revision" : "94a89e2b2f3fb1a6bb108f87650f9680b8e39854",
+        "version" : "1.14.0"
       }
     }
   ],
